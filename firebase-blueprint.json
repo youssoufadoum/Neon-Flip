@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "Score": {
+      "title": "Score",
+      "description": "A player's high score",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "score": { "type": "integer" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "score", "timestamp"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile with cumulative points and unlocked skins",
+      "type": "object",
+      "properties": {
+        "points": { "type": "integer" },
+        "ownedSkins": { 
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["points", "ownedSkins"]
+    }
+  },
+  "firestore": {
+    "scores": {
+      "schema": "Score",
+      "description": "Global high scores for the leaderboard"
+    },
+    "users": {
+      "schema": "User",
+      "description": "Individual user profiles and progress"
+    }
+  }
+}

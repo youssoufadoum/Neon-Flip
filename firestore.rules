@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidScore(data) {
+      return data.userId == request.auth.uid &&
+             data.name is string && data.name.size() <= 20 &&
+             data.score is int && data.score >= 0 &&
+             data.timestamp == request.time;
+    }
+
+    function isValidUser(data) {
+      return data.points is int && data.points >= 0 &&
+             data.ownedSkins is list && data.ownedSkins.size() <= 20;
+    }
+
+    match /scores/{scoreId} {
+      allow list: if true; // Public leaderboard
+      allow get: if true;
+      allow create: if isSignedIn() && isValidScore(incoming());
+      allow update: if isSignedIn() && isValidScore(incoming()) && 
+                    incoming().userId == existing().userId &&
+                    incoming().score > existing().score && // Only update if new score is higher
+                    incoming().diff(existing()).affectedKeys().hasOnly(['score', 'timestamp']);
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['points', 'ownedSkins']);
+      allow delete: if false;
+    }
+  }
+}
